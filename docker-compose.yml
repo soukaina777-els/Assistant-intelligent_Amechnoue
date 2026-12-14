@@ -1,0 +1,42 @@
+services:
+  caddy:
+    image: caddy:2            # T2 : image à construire avec le module rate_limit
+    ports: ["443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+    networks: [public, prive]
+    depends_on: [api]
+
+  api:
+    build: ./api
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      QDRANT_URL: http://qdrant:6333
+    volumes: ["fiches:/data"]
+    networks: [prive]
+    depends_on: [ollama, qdrant]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 8s
+      retries: 5
+
+  ollama:
+    image: ollama/ollama      # version à figer
+    volumes: ["modeles:/root/.ollama"]
+    networks: [prive]
+
+  qdrant:
+    image: qdrant/qdrant      # version à figer
+    volumes: ["vecteurs:/qdrant/storage"]
+    networks: [prive]
+
+  # voice : sprint 3 (T17)
+
+networks:
+  public: {}
+  prive:
+    internal: true            # aucun accès à Internet
+
+volumes: {certificats: {}, fiches: {}, modeles: {}, vecteurs: {}}

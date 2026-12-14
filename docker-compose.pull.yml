@@ -1,0 +1,4 @@
+# Uniquement pour télécharger les modèles
+services:
+  ollama:
+    networks: [public, prive]
